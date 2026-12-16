@@ -30,6 +30,7 @@ const productSchema = z.object({
   id: z.string(),
   name: z.string(),
   price: z.number().int().min(0).max(1000000),
+  compareAt: z.number().int().min(0).max(1000000).optional(),
   period: z.string(),
   badge: z.string(),
   desc: z.string(),
@@ -46,36 +47,37 @@ const DEFAULT_PRODUCTS: Product[] = [
   {
     id: "unico",
     name: "Curso completo — Pago único",
-    price: 2999,
+    price: 999,
+    compareAt: 2999,
     period: "pago único",
-    badge: "El más vendido",
+    badge: "Precio de lanzamiento",
     desc: "Todo el curso para siempre: Claude, ChatGPT, Grok, Gemini y más, con actualizaciones y diploma.",
     features: ["32 lecciones paso a paso", "Biblioteca de prompts profesionales", "Proyectos prácticos y diploma", "Actualizaciones del temario", "Acceso permanente"],
-    stripe: "https://buy.stripe.com/5kQ14m1zb0hRdvRf9G5Ne04",
+    stripe: "", // enlace anterior retirado: cobraba el precio viejo; crear enlace nuevo en Stripe y pegarlo en el panel,
     active: true,
     givesAccess: true,
   },
   {
     id: "mensual",
     name: "Curso completo — Mensual",
-    price: 499,
+    price: 299,
     period: "/mes",
     badge: "Para empezar",
     desc: "El mismo curso completo, pagando mes a mes. Cancela cuando quieras.",
     features: ["32 lecciones paso a paso", "Biblioteca de prompts profesionales", "Proyectos prácticos y diploma", "Sin plazo forzoso"],
-    stripe: "https://buy.stripe.com/6oU14m1zb0hR63p9Pm5Ne05",
+    stripe: "", // enlace anterior retirado: cobraba el precio viejo; crear enlace nuevo en Stripe y pegarlo en el panel,
     active: true,
     givesAccess: true,
   },
   {
     id: "prompts",
     name: "Pack de prompts profesionales",
-    price: 299,
+    price: 199,
     period: "pago único",
     badge: "",
     desc: "Prompts listos para copiar y pegar: ventas, oficina, redes sociales, estudio y negocios.",
     features: ["Prompts por categoría", "Plantillas editables", "Acceso a la biblioteca completa"],
-    stripe: "https://buy.stripe.com/8x200ib9Le8H77tbXu5Ne06",
+    stripe: "", // enlace anterior retirado: cobraba el precio viejo; crear enlace nuevo en Stripe y pegarlo en el panel,
     active: true,
     givesAccess: true,
   },
@@ -154,7 +156,23 @@ async function loadSettings(): Promise<PublicSettings & { pinHash: string }> {
   if (raw) {
     try {
       const parsed = z.array(productSchema).safeParse(JSON.parse(raw));
-      if (parsed.success && parsed.data.length > 0) products = parsed.data;
+      if (parsed.success && parsed.data.length > 0) {
+        // Precios de lanzamiento (aprobados por Salvador, 2026-12-16):
+        // si el panel guardó los precios anteriores, se actualizan y se
+        // retira el enlace Stripe viejo (cobraba el monto anterior)
+        // hasta pegar el enlace nuevo en el Panel del creador.
+        const launch: Record<string, { from: number; to: number; compareAt?: number }> = {
+          unico: { from: 2999, to: 999, compareAt: 2999 },
+          mensual: { from: 499, to: 299 },
+          prompts: { from: 299, to: 199 },
+        };
+        products = parsed.data.map((prod) => {
+          const l = launch[prod.id];
+          return l && prod.price === l.from
+            ? { ...prod, price: l.to, compareAt: l.compareAt ?? prod.compareAt, stripe: "" }
+            : prod;
+        });
+      }
     } catch {
       products = DEFAULT_PRODUCTS;
     }
@@ -835,12 +853,20 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 });
 
 const port = Number(process.env.PORT || 3000);
-store
-  .init()
-  .then(() => {
-    app.listen(port, () => console.log(`Curso de IA en puerto ${port} (store: ${store.kind})`));
-  })
-  .catch((err) => {
-    console.error("[store] No se pudo iniciar la base de datos:", err);
-    process.exit(1);
-  });
+const storeReady = store.init();
+export { app, storeReady };
+if (process.env.NETLIFY_SERVER_ENTRY === "1") {
+  // Netlify Server: la entrada netlify/server/index.mjs espera
+  // storeReady y exporta la app sin listen(). El barrido SPEI se
+  // dispara desde fuera contra /api/cron/sweep, igual que en Render.
+  storeReady.catch((err) => console.error("[store] No se pudo iniciar la base de datos:", err));
+} else {
+  storeReady
+    .then(() => {
+      app.listen(port, () => console.log(`Curso de IA en puerto ${port} (store: ${store.kind})`));
+    })
+    .catch((err) => {
+      console.error("[store] No se pudo iniciar la base de datos:", err);
+      process.exit(1);
+    });
+}

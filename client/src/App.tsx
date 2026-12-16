@@ -529,7 +529,7 @@ function Home({
               {p.badge && <p className="mb-2 w-fit rounded-full bg-[var(--gold)] px-3 py-1 text-xs font-bold text-[#0b2340]">{p.badge}</p>}
               <h3 className="font-semibold">{p.name}</h3>
               <p className="mt-2">
-                <span className="font-display text-3xl font-bold">{money(p.price)}</span>{" "}
+                {p.compareAt ? <span className="mr-2 text-lg text-[var(--dim)] line-through">{money(p.compareAt)}</span> : null}<span className="font-display text-3xl font-bold">{money(p.price)}</span>{" "}
                 <span className="text-sm text-[var(--dim)]">{p.period}</span>
               </p>
               <p className="mt-2 text-sm text-[var(--dim)]">{p.desc}</p>

@@ -1,0 +1,27 @@
+# Curso de IA en Netlify (plan Free, sin tarjeta). El cliente compilado
+# lo sirve la CDN; la app Express corre en Netlify Server solo para
+# /api/* y /health. Los secretos NO van aquí: se ponen en el panel de
+# Netlify (Project configuration -> Environment variables), copiados
+# de Render. En Render todo sigue igual (render.yaml intacto).
+[build]
+  command = "npm install --include=dev && npm run build"
+  publish = "client/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  NODE_ENV = "production"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
