@@ -53,7 +53,7 @@ const DEFAULT_PRODUCTS: Product[] = [
     badge: "Precio de lanzamiento",
     desc: "Todo el curso para siempre: Claude, ChatGPT, Grok, Gemini y más, con actualizaciones y diploma.",
     features: ["32 lecciones paso a paso", "Biblioteca de prompts profesionales", "Proyectos prácticos y diploma", "Actualizaciones del temario", "Acceso permanente"],
-    stripe: "", // enlace anterior retirado: cobraba el precio viejo; crear enlace nuevo en Stripe y pegarlo en el panel,
+    stripe: "https://buy.stripe.com/3cIdR86Tv0hRgI3aTq5Ne0k", // $999 verificado en Stripe 2026-12-22
     active: true,
     givesAccess: true,
   },
@@ -65,7 +65,7 @@ const DEFAULT_PRODUCTS: Product[] = [
     badge: "Para empezar",
     desc: "El mismo curso completo, pagando mes a mes. Cancela cuando quieras.",
     features: ["32 lecciones paso a paso", "Biblioteca de prompts profesionales", "Proyectos prácticos y diploma", "Sin plazo forzoso"],
-    stripe: "", // enlace anterior retirado: cobraba el precio viejo; crear enlace nuevo en Stripe y pegarlo en el panel,
+    stripe: "https://buy.stripe.com/5kQfZg7Xz6GfcrNgdK5Ne0l", // $299/mes verificado en Stripe 2026-12-22
     active: true,
     givesAccess: true,
   },
@@ -77,7 +77,7 @@ const DEFAULT_PRODUCTS: Product[] = [
     badge: "",
     desc: "Prompts listos para copiar y pegar: ventas, oficina, redes sociales, estudio y negocios.",
     features: ["Prompts por categoría", "Plantillas editables", "Acceso a la biblioteca completa"],
-    stripe: "", // enlace anterior retirado: cobraba el precio viejo; crear enlace nuevo en Stripe y pegarlo en el panel,
+    stripe: "https://buy.stripe.com/bJe6oG6Tv0hR63p8Li5Ne0m", // $199 verificado en Stripe 2026-12-22
     active: true,
     givesAccess: true,
   },
@@ -158,18 +158,18 @@ async function loadSettings(): Promise<PublicSettings & { pinHash: string }> {
       const parsed = z.array(productSchema).safeParse(JSON.parse(raw));
       if (parsed.success && parsed.data.length > 0) {
         // Precios de lanzamiento (aprobados por Salvador, 2026-12-16):
-        // si el panel guardó los precios anteriores, se actualizan y se
-        // retira el enlace Stripe viejo (cobraba el monto anterior)
-        // hasta pegar el enlace nuevo en el Panel del creador.
-        const launch: Record<string, { from: number; to: number; compareAt?: number }> = {
-          unico: { from: 2999, to: 999, compareAt: 2999 },
-          mensual: { from: 499, to: 299 },
-          prompts: { from: 299, to: 199 },
+        // si el panel guardó los precios anteriores, se actualizan al
+        // precio de lanzamiento con su enlace Stripe nuevo (montos
+        // verificados en Stripe el 2026-12-22).
+        const launch: Record<string, { from: number; to: number; compareAt?: number; stripe: string }> = {
+          unico: { from: 2999, to: 999, compareAt: 2999, stripe: "https://buy.stripe.com/3cIdR86Tv0hRgI3aTq5Ne0k" },
+          mensual: { from: 499, to: 299, stripe: "https://buy.stripe.com/5kQfZg7Xz6GfcrNgdK5Ne0l" },
+          prompts: { from: 299, to: 199, stripe: "https://buy.stripe.com/bJe6oG6Tv0hR63p8Li5Ne0m" },
         };
         products = parsed.data.map((prod) => {
           const l = launch[prod.id];
           return l && prod.price === l.from
-            ? { ...prod, price: l.to, compareAt: l.compareAt ?? prod.compareAt, stripe: "" }
+            ? { ...prod, price: l.to, compareAt: l.compareAt ?? prod.compareAt, stripe: l.stripe }
             : prod;
         });
       }
