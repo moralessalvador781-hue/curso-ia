@@ -47,13 +47,13 @@ const DEFAULT_PRODUCTS: Product[] = [
   {
     id: "unico",
     name: "Curso completo — Pago único",
-    price: 999,
+    price: 699,
     compareAt: 2999,
     period: "pago único",
     badge: "Precio de lanzamiento",
     desc: "Todo el curso para siempre: Claude, ChatGPT, Grok, Gemini y más, con actualizaciones y diploma.",
     features: ["32 lecciones paso a paso", "Biblioteca de prompts profesionales", "Proyectos prácticos y diploma", "Actualizaciones del temario", "Acceso permanente"],
-    stripe: "https://buy.stripe.com/3cIdR86Tv0hRgI3aTq5Ne0k", // $999 verificado en Stripe 2026-12-22
+    stripe: "https://buy.stripe.com/bJe00i3Hjd4D3Vhe5C5Ne0o", // $699 verificado en Stripe 2026-12-22
     active: true,
     givesAccess: true,
   },
@@ -161,14 +161,14 @@ async function loadSettings(): Promise<PublicSettings & { pinHash: string }> {
         // si el panel guardó los precios anteriores, se actualizan al
         // precio de lanzamiento con su enlace Stripe nuevo (montos
         // verificados en Stripe el 2026-12-22).
-        const launch: Record<string, { from: number; to: number; compareAt?: number; stripe: string }> = {
-          unico: { from: 2999, to: 999, compareAt: 2999, stripe: "https://buy.stripe.com/3cIdR86Tv0hRgI3aTq5Ne0k" },
-          mensual: { from: 499, to: 299, stripe: "https://buy.stripe.com/5kQfZg7Xz6GfcrNgdK5Ne0l" },
-          prompts: { from: 299, to: 199, stripe: "https://buy.stripe.com/bJe6oG6Tv0hR63p8Li5Ne0m" },
+        const launch: Record<string, { from: number[]; to: number; compareAt?: number; stripe: string }> = {
+          unico: { from: [2999, 999], to: 699, compareAt: 2999, stripe: "https://buy.stripe.com/bJe00i3Hjd4D3Vhe5C5Ne0o" },
+          mensual: { from: [499], to: 299, stripe: "https://buy.stripe.com/5kQfZg7Xz6GfcrNgdK5Ne0l" },
+          prompts: { from: [299], to: 199, stripe: "https://buy.stripe.com/bJe6oG6Tv0hR63p8Li5Ne0m" },
         };
         products = parsed.data.map((prod) => {
           const l = launch[prod.id];
-          return l && prod.price === l.from
+          return l && l.from.includes(prod.price)
             ? { ...prod, price: l.to, compareAt: l.compareAt ?? prod.compareAt, stripe: l.stripe }
             : prod;
         });
