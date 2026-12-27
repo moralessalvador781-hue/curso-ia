@@ -52,7 +52,7 @@ const DEFAULT_PRODUCTS: Product[] = [
     badge: "Precio de lanzamiento",
     desc: "Todo el curso para siempre: Claude, ChatGPT, Grok, Gemini y más, con actualizaciones y diploma.",
     features: ["32 lecciones paso a paso", "Biblioteca de prompts profesionales", "Proyectos prácticos y diploma", "Actualizaciones del temario", "Acceso permanente"],
-    stripe: "https://buy.stripe.com/dRm14mdhT5Cb0J57He5Ne0q", // pago único $1,100 creado en Stripe 2026-12-27
+    stripe: "https://buy.stripe.com/bJe14m99SgAu6Uc4F03Je00", // pago único $1,100 creado en Stripe 2026-12-27
     active: true,
     givesAccess: true,
   },
@@ -64,7 +64,7 @@ const DEFAULT_PRODUCTS: Product[] = [
     badge: "Para empezar",
     desc: "El mismo curso completo, pagando mes a mes. Cancela cuando quieras.",
     features: ["32 lecciones paso a paso", "Biblioteca de prompts profesionales", "Proyectos prácticos y diploma", "Sin plazo forzoso"],
-    stripe: "https://buy.stripe.com/cNi3cu7Xz0hRcrN3qY5Ne0r", // mensual $399/mes creado en Stripe 2026-12-27
+    stripe: "https://buy.stripe.com/bJe28qdq89825Q80oK3Je01", // mensual $399/mes creado en Stripe 2026-12-27
     active: true,
     givesAccess: true,
   },
@@ -76,7 +76,7 @@ const DEFAULT_PRODUCTS: Product[] = [
     badge: "",
     desc: "Prompts listos para copiar y pegar: ventas, oficina, redes sociales, estudio y negocios.",
     features: ["Prompts por categoría", "Plantillas editables", "Acceso a la biblioteca completa"],
-    stripe: "https://buy.stripe.com/bJe6oG6Tv0hR63p8Li5Ne0m", // $199 verificado en Stripe 2026-12-22
+    stripe: "https://buy.stripe.com/bJe14m99S0Bw5Q86N83Je02", // $199 verificado en Stripe 2026-12-22
     active: true,
     givesAccess: true,
   },
@@ -88,7 +88,7 @@ const DEFAULT_PRODUCTS: Product[] = [
     badge: "",
     desc: "Sesión personal para resolver tu caso: tu trabajo, tu negocio o tu proyecto con IA.",
     features: ["1 hora en vivo, solo para ti", "Plan de acción para tu caso", "Grabación o resumen de la sesión"],
-    stripe: "https://buy.stripe.com/14AeVcfq13u3ajFgdK5Ne07",
+    stripe: "https://buy.stripe.com/aFa28q0Dm6ZUdiA7Rc3Je03",
     active: true,
     givesAccess: false,
   },
@@ -100,7 +100,7 @@ const DEFAULT_PRODUCTS: Product[] = [
     badge: "",
     desc: "Clase grupal en vivo para practicar prompts y resolver dudas con el instructor.",
     features: ["Clase en vivo en grupo", "Ejercicios guiados", "Preguntas y respuestas"],
-    stripe: "https://buy.stripe.com/fZubJ02Df9SrgI38Li5Ne08",
+    stripe: "https://buy.stripe.com/eVq6oGfyg5VQ5Q80oK3Je04",
     active: true,
     givesAccess: false,
   },
@@ -112,7 +112,7 @@ const DEFAULT_PRODUCTS: Product[] = [
     badge: "Para empresas",
     desc: "Capacitación para tu equipo: ventas, atención a clientes, contenido y automatización con IA.",
     features: ["Acceso completo para tu equipo", "Casos de tu giro de negocio", "Sesión de arranque para el equipo", "Diplomas para participantes"],
-    stripe: "https://buy.stripe.com/dRmfZg7Xz5CbgI3bXu5Ne09",
+    stripe: "https://buy.stripe.com/cNiaEW1Hq6ZUguMfjE3Je05",
     active: true,
     givesAccess: true,
   },
@@ -161,9 +161,12 @@ async function loadSettings(): Promise<PublicSettings & { pinHash: string }> {
         // anteriores ($699 único / $299 mensual u otros), se sustituyen
         // por los vigentes con sus enlaces Stripe verificados.
         const vigente: Record<string, { to: number; stripe: string }> = {
-          unico: { to: 1100, stripe: "https://buy.stripe.com/dRm14mdhT5Cb0J57He5Ne0q" },
-          mensual: { to: 399, stripe: "https://buy.stripe.com/cNi3cu7Xz0hRcrN3qY5Ne0r" },
-          prompts: { to: 199, stripe: "https://buy.stripe.com/bJe6oG6Tv0hR63p8Li5Ne0m" },
+          unico: { to: 1100, stripe: "https://buy.stripe.com/bJe14m99SgAu6Uc4F03Je00" },
+          mensual: { to: 399, stripe: "https://buy.stripe.com/bJe28qdq89825Q80oK3Je01" },
+          prompts: { to: 199, stripe: "https://buy.stripe.com/bJe14m99S0Bw5Q86N83Je02" },
+          mentoria: { to: 799, stripe: "https://buy.stripe.com/aFa28q0Dm6ZUdiA7Rc3Je03" },
+          clase: { to: 249, stripe: "https://buy.stripe.com/eVq6oGfyg5VQ5Q80oK3Je04" },
+          negocio: { to: 4999, stripe: "https://buy.stripe.com/cNiaEW1Hq6ZUguMfjE3Je05" },
         };
         products = parsed.data.map((prod) => {
           const v = vigente[prod.id];
