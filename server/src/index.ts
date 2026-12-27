@@ -47,25 +47,24 @@ const DEFAULT_PRODUCTS: Product[] = [
   {
     id: "unico",
     name: "Curso completo — Pago único",
-    price: 699,
-    compareAt: 2999,
+    price: 1100,
     period: "pago único",
     badge: "Precio de lanzamiento",
     desc: "Todo el curso para siempre: Claude, ChatGPT, Grok, Gemini y más, con actualizaciones y diploma.",
     features: ["32 lecciones paso a paso", "Biblioteca de prompts profesionales", "Proyectos prácticos y diploma", "Actualizaciones del temario", "Acceso permanente"],
-    stripe: "https://buy.stripe.com/bJe00i3Hjd4D3Vhe5C5Ne0o", // $699 verificado en Stripe 2026-12-22
+    stripe: "https://buy.stripe.com/dRm14mdhT5Cb0J57He5Ne0q", // pago único $1,100 creado en Stripe 2026-12-27
     active: true,
     givesAccess: true,
   },
   {
     id: "mensual",
     name: "Curso completo — Mensual",
-    price: 299,
+    price: 399,
     period: "/mes",
     badge: "Para empezar",
     desc: "El mismo curso completo, pagando mes a mes. Cancela cuando quieras.",
     features: ["32 lecciones paso a paso", "Biblioteca de prompts profesionales", "Proyectos prácticos y diploma", "Sin plazo forzoso"],
-    stripe: "https://buy.stripe.com/5kQfZg7Xz6GfcrNgdK5Ne0l", // $299/mes verificado en Stripe 2026-12-22
+    stripe: "https://buy.stripe.com/cNi3cu7Xz0hRcrN3qY5Ne0r", // mensual $399/mes creado en Stripe 2026-12-27
     active: true,
     givesAccess: true,
   },
@@ -157,21 +156,22 @@ async function loadSettings(): Promise<PublicSettings & { pinHash: string }> {
     try {
       const parsed = z.array(productSchema).safeParse(JSON.parse(raw));
       if (parsed.success && parsed.data.length > 0) {
-        // Precios de lanzamiento (aprobados por Salvador, 2026-12-16):
-        // si el panel guardó los precios anteriores, se actualizan al
-        // precio de lanzamiento con su enlace Stripe nuevo (montos
-        // verificados en Stripe el 2026-12-22).
-        const launch: Record<string, { from: number[]; to: number; compareAt?: number; stripe: string }> = {
-          unico: { from: [2999, 999], to: 699, compareAt: 2999, stripe: "https://buy.stripe.com/bJe00i3Hjd4D3Vhe5C5Ne0o" },
-          mensual: { from: [499], to: 299, stripe: "https://buy.stripe.com/5kQfZg7Xz6GfcrNgdK5Ne0l" },
-          prompts: { from: [299], to: 199, stripe: "https://buy.stripe.com/bJe6oG6Tv0hR63p8Li5Ne0m" },
+        // Precios vigentes (orden de Salvador, 2026-12-27): pago
+        // único $1,100 o mensual $399/mes. Si el panel guardó precios
+        // anteriores ($699 único / $299 mensual u otros), se sustituyen
+        // por los vigentes con sus enlaces Stripe verificados.
+        const vigente: Record<string, { to: number; stripe: string }> = {
+          unico: { to: 1100, stripe: "https://buy.stripe.com/dRm14mdhT5Cb0J57He5Ne0q" },
+          mensual: { to: 399, stripe: "https://buy.stripe.com/cNi3cu7Xz0hRcrN3qY5Ne0r" },
+          prompts: { to: 199, stripe: "https://buy.stripe.com/bJe6oG6Tv0hR63p8Li5Ne0m" },
         };
         products = parsed.data.map((prod) => {
-          const l = launch[prod.id];
-          return l && l.from.includes(prod.price)
-            ? { ...prod, price: l.to, compareAt: l.compareAt ?? prod.compareAt, stripe: l.stripe }
-            : prod;
+          const v = vigente[prod.id];
+          return v ? { ...prod, price: v.to, compareAt: undefined, stripe: v.stripe } : prod;
         });
+        for (const def of DEFAULT_PRODUCTS) {
+          if (!products.some((prod) => prod.id === def.id)) products.push(def);
+        }
       }
     } catch {
       products = DEFAULT_PRODUCTS;
