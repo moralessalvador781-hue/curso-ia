@@ -25,7 +25,7 @@ services:
         value: production
       # URL pública de la app ya desplegada, sin diagonal final.
       - key: PUBLIC_BASE_URL
-        value: https://curso-ia.onrender.com
+        value: https://curso-ia-vfxo.onrender.com
       # --- Secretos (poner en el dashboard; aquí solo el nombre) ---
       - key: DATABASE_URL
         sync: false

@@ -377,15 +377,16 @@ function ProductBuyButtons({
   return (
     <div className="mt-4 space-y-2">
       {canCard ? (
-        <a
-          href={product.stripe}
-          target="_blank"
-          rel="noreferrer"
+        // Primero se registra al alumno: sin inscripción previa, el aviso de
+        // Stripe no encuentra a quién activarle el acceso.
+        <button
+          type="button"
           aria-label={`Comprar ${product.name} con tarjeta por ${money(product.price)}`}
           className={`${btnGold} w-full`}
+          onClick={() => onEnroll(product.id)}
         >
           Comprar con tarjeta · {money(product.price)}
-        </a>
+        </button>
       ) : (
         <button
           type="button"
@@ -1215,7 +1216,17 @@ function Precios({
                   </button>
                 </div>
               </div>
-              <ProductBuyButtons data={data} product={p} onEnroll={onSelect} showInscription={false} />
+              <ProductBuyButtons
+                data={data}
+                product={p}
+                onEnroll={(id) => {
+                  onSelect(id);
+                  const input = document.getElementById("enroll-name");
+                  input?.scrollIntoView({ block: "center" });
+                  input?.focus({ preventScroll: true });
+                }}
+                showInscription={false}
+              />
             </article>
           ))}
           <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm">

@@ -49,7 +49,7 @@ export async function sendLoginCodeEmail(to: string, code: string): Promise<bool
 }
 
 export async function sendAccessEmail(to: string, productName: string, accessCode: string): Promise<boolean> {
-  const base = process.env.PUBLIC_BASE_URL ?? "https://curso-ia.onrender.com";
+  const base = process.env.PUBLIC_BASE_URL ?? "https://curso-ia-vfxo.onrender.com";
   return sendEmail(
     to,
     "Tu acceso quedó activo — Curso de Inteligencia Artificial",
