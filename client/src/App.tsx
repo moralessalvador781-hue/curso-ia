@@ -15,6 +15,9 @@ import { MODULES, ALL_LESSONS, PROMPT_LIBRARY, COMPARATOR, type Lesson } from ".
 import { heroImg } from "./hero-data";
 type View = "inicio" | "temario" | "herramientas" | "precios" | "micurso" | "panel";
 
+/** El curso completo en sus dos formas de pago; lo demás se vende aparte. */
+const COURSE_IDS = ["unico", "mensual"];
+
 const CREATOR_PIN_KEY = "curso-ia-creator-pin";
 
 const money = (n: number) => `$${n.toLocaleString("es-MX")} MXN`;
@@ -35,19 +38,42 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 const inputCls =
-  "w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[var(--text)] outline-none focus:border-[var(--blue)]";
+  "w-full rounded-lg border border-[var(--field)] bg-[var(--surface)] px-3.5 py-3 text-[var(--text)] placeholder:text-[var(--dim)] focus:border-[var(--blue)]";
 const btnPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)] disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--on-accent)] transition-colors hover:brightness-110 disabled:opacity-50";
 const btnGold =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--gold)] px-5 py-3 font-bold text-[#0b2340] disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--gold)] px-5 py-3 font-semibold text-[#0b2340] transition hover:brightness-105 disabled:opacity-50";
 const btnGhost =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-medium text-[var(--text)] disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--field)] bg-[var(--surface)] px-4 py-3 font-medium text-[var(--text)] transition-colors hover:border-[var(--text)] disabled:opacity-50";
+
+function Icon({ name, size = 18 }: { name: "lock" | "play" | "menu" | "close"; size?: number }) {
+  const d = {
+    lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+    play: "M8 5.5v13l10.5-6.5z",
+    menu: "M4 7h16M4 12h16M4 17h16",
+    close: "M6 6l12 12M18 6L6 18",
+  }[name];
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block">
+      <path d={d} />
+    </svg>
+  );
+}
+
+const NAV: [View, string][] = [
+  ["inicio", "Inicio"],
+  ["temario", "Temario"],
+  ["herramientas", "Herramientas"],
+  ["precios", "Precios"],
+  ["micurso", "Mi curso"],
+];
 
 export function App() {
   const queryClient = useQueryClient();
   const pub = useQuery({ queryKey: ["public"], queryFn: () => api.getPublic() });
   const [view, setView] = useState<View>("inicio");
   const [notice, setNotice] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState("unico");
   const [openLessonId, setOpenLessonId] = useState<string | null>(null);
   const [accessCode, setAccessCode] = useState(() => localStorage.getItem("curso-ia-code") ?? "");
@@ -127,12 +153,15 @@ export function App() {
 
   const goEnroll = (productId: string) => {
     setSelectedProductId(productId);
+    setOpenLessonId(null);
+    setMenuOpen(false);
     setView("precios");
     window.scrollTo({ top: 0 });
   };
   const go = (v: View) => {
     setView(v);
     setOpenLessonId(null);
+    setMenuOpen(false);
     window.scrollTo({ top: 0 });
   };
 
@@ -141,34 +170,55 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)]/95 pt-safe backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
-          <span className="font-display text-base font-bold">Curso de Inteligencia Artificial</span>
-          <nav aria-label="Secciones" className="ml-auto flex flex-wrap gap-1">
-            {(
-              [
-                ["inicio", "Inicio"],
-                ["temario", "Temario"],
-                ["herramientas", "Herramientas"],
-                ["precios", "Precios"],
-                ["micurso", "Mi curso"],
-                ["panel", "Panel del creador"],
-              ] as [View, string][]
-            ).map(([v, label]) => (
+      <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg)] pt-safe">
+        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5">
+          <button type="button" onClick={() => go("inicio")} className="text-left font-display text-lg font-bold leading-tight">
+            Curso de Inteligencia Artificial
+          </button>
+          <nav aria-label="Secciones" className="ml-auto hidden items-center gap-1 lg:flex">
+            {NAV.map(([v, label]) => (
               <button
                 key={v}
                 type="button"
                 onClick={() => go(v)}
                 aria-current={view === v ? "page" : undefined}
-                className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium ${
-                  view === v ? "bg-[var(--accent)] text-[var(--on-accent)]" : "text-[var(--dim)]"
+                className={`rounded-lg px-3 py-2 font-medium transition-colors hover:text-[var(--text)] ${
+                  view === v ? "text-[var(--text)] underline decoration-[var(--gold)] decoration-2 underline-offset-8" : "text-[var(--dim)]"
                 }`}
               >
                 {label}
               </button>
             ))}
+            <button type="button" className={`${btnGold} ml-3 py-2`} onClick={() => goEnroll("unico")}>
+              Inscribirme
+            </button>
           </nav>
+          <button
+            type="button"
+            className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg px-2 font-semibold lg:hidden"
+            aria-expanded={menuOpen}
+            aria-controls="menu-movil"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <Icon name={menuOpen ? "close" : "menu"} size={22} />
+            Menú
+          </button>
         </div>
+        {menuOpen && (
+          <nav id="menu-movil" aria-label="Secciones" className="border-t border-[var(--border)] px-4 pb-3 lg:hidden">
+            {NAV.map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => go(v)}
+                aria-current={view === v ? "page" : undefined}
+                className={`block min-h-12 w-full border-b border-[var(--border)] text-left text-lg last:border-0 ${view === v ? "font-bold" : ""}`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
       </header>
 
       {notice && (
@@ -180,7 +230,7 @@ export function App() {
         </div>
       )}
 
-      <main className="mx-auto max-w-6xl px-4 pb-28">
+      <main className="mx-auto max-w-6xl px-4 pb-16">
         {pub.isPending && <p className="py-16 text-center text-[var(--dim)]">Cargando el curso…</p>}
         {pub.error && (
           <div className="py-16 text-center">
@@ -259,25 +309,29 @@ export function App() {
         {data && !openLesson && view === "panel" && <Panel data={data} setNotice={setNotice} />}
       </main>
 
+      <footer className={`border-t border-[var(--border)] py-8 ${view !== "precios" && view !== "panel" && !openLesson ? "pb-28 lg:pb-8" : ""}`}>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 text-sm text-[var(--dim)]">
+          <p className="max-w-prose">
+            Curso independiente. Claude, ChatGPT, Grok, Gemini, Copilot y Perplexity pertenecen a sus respectivas empresas.
+          </p>
+          <button type="button" className="underline underline-offset-4" onClick={() => go("panel")}>
+            Panel del creador
+          </button>
+        </div>
+      </footer>
+
       {data && view !== "precios" && view !== "panel" && !openLesson && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--surface)] pb-safe">
-          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="hidden truncate text-sm font-semibold sm:block">Claude, ChatGPT, Grok y más</p>
-              <p className="text-sm font-semibold sm:text-xs sm:font-normal sm:text-[var(--dim)]">
-                Desde {money(cheapest)}
-                <span className="hidden sm:inline"> · Lecciones gratis para probar</span>
-              </p>
-            </div>
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--border)] bg-[var(--surface)] pb-safe lg:hidden">
+          <div className="mx-auto flex max-w-6xl gap-3 px-4 py-2.5">
             <a
-              className={btnGhost}
+              className={`${btnGhost} flex-1`}
               href={waLink(data.whatsapp, "Hola, quiero información del Curso de Inteligencia Artificial (Claude, ChatGPT, Grok y más).")}
               target="_blank"
               rel="noreferrer"
             >
               WhatsApp
             </a>
-            <button type="button" className={btnGold} onClick={() => goEnroll("unico")}>
+            <button type="button" className={`${btnGold} flex-1`} onClick={() => goEnroll("unico")}>
               Inscribirme
             </button>
           </div>
@@ -319,7 +373,7 @@ function TransferDetails({ data, product }: { data: PublicData; product: Product
             {copied ? "CLABE copiada ✓" : "Copiar CLABE"}
           </button>
           {copyFailed && (
-            <p role="alert" className="mt-2 text-sm font-medium text-red-700">
+            <p role="alert" className="mt-2 text-sm font-medium text-[var(--error)]">
               No se pudo copiar; escribe la CLABE de arriba en tu banco.
             </p>
           )}
@@ -361,73 +415,52 @@ function TransferDetails({ data, product }: { data: PublicData; product: Product
   );
 }
 
-function ProductBuyButtons({
-  data,
-  product,
-  onEnroll,
-  showInscription = true,
-}: {
-  data: PublicData;
-  product: Product;
-  onEnroll: (id: string) => void;
-  showInscription?: boolean;
-}) {
-  const canCard = data.saleActive && product.stripe.startsWith("http");
-  const [showTransfer, setShowTransfer] = useState(false);
+/** Muestra la misma petición mal y bien escrita: es lo que enseña la lección 2. */
+function PromptDemo({ onFreeLesson }: { onFreeLesson: () => void }) {
+  const [good, setGood] = useState(true);
+  const parts: [string, string][] = [
+    ["Rol", "Actúa como publicista."],
+    ["Tarea", "Escribe un anuncio de WhatsApp"],
+    ["Contexto", "para mi cafetería en Cancún, café de especialidad a $549 el kilo, envío a todo México."],
+    ["Formato", "Máximo 5 líneas, con llamado a pedir por WhatsApp."],
+  ];
   return (
-    <div className="mt-4 space-y-2">
-      {canCard ? (
-        // Primero se registra al alumno: sin inscripción previa, el aviso de
-        // Stripe no encuentra a quién activarle el acceso.
-        <button
-          type="button"
-          aria-label={`Comprar ${product.name} con tarjeta por ${money(product.price)}`}
-          className={`${btnGold} w-full`}
-          onClick={() => onEnroll(product.id)}
-        >
-          Comprar con tarjeta · {money(product.price)}
-        </button>
-      ) : (
-        <button
-          type="button"
-          aria-label={`Comprar ${product.name} por ${money(product.price)}`}
-          className={`${btnGold} w-full`}
-          onClick={() => onEnroll(product.id)}
-        >
-          Comprar · {money(product.price)}
-        </button>
-      )}
-      {data.saleActive ? (
-        <button
-          type="button"
-          aria-label={`Pagar ${product.name} por transferencia`}
-          aria-expanded={showTransfer}
-          className={`${btnGhost} w-full`}
-          onClick={() => setShowTransfer((v) => !v)}
-        >
-          Pagar por transferencia
-        </button>
-      ) : (
-        <button
-          type="button"
-          aria-label={`Apartar ${product.name} y pagar por transferencia`}
-          className={`${btnGhost} w-full`}
-          onClick={() => onEnroll(product.id)}
-        >
-          Pagar por transferencia
-        </button>
-      )}
-      {showTransfer && data.saleActive && <TransferDetails data={data} product={product} />}
-      {showInscription && (
-        <button
-          type="button"
-          aria-label={`Inscribirme a ${product.name} dejando mis datos`}
-          className="w-full py-1 text-sm font-semibold text-[var(--blue)] underline"
-          onClick={() => onEnroll(product.id)}
-        >
-          Inscribirme dejando mis datos
-        </button>
-      )}
+    <div className="rounded-2xl bg-[var(--panel)] p-5 text-white sm:p-7">
+      <div className="flex gap-1 rounded-lg bg-white/10 p-1" role="group" aria-label="Comparar peticiones">
+        {([[false, "Como pide la mayoría"], [true, "Como aprenderás"]] as [boolean, string][]).map(([v, label]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={good === v}
+            onClick={() => setGood(v)}
+            className={`flex-1 rounded-md px-2 py-2 text-sm font-semibold transition-colors ${good === v ? "bg-white text-[#0b2340]" : "text-white/85"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-5 min-h-64" aria-live="polite">
+        {good ? (
+          <dl className="space-y-3">
+            {parts.map(([k, v]) => (
+              <div key={k} className="grid grid-cols-[5.5rem_1fr] gap-3">
+                <dt className="font-semibold text-[#e3bf6a]">{k}</dt>
+                <dd className="text-lg">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <>
+            <p className="font-display text-3xl font-bold">«Hazme un anuncio»</p>
+            <p className="mt-4 text-white/85">
+              La IA no sabe qué vendes, a quién ni dónde lo vas a publicar. Te entrega algo genérico.
+            </p>
+          </>
+        )}
+      </div>
+      <button type="button" className="mt-2 font-semibold underline decoration-[#e3bf6a] decoration-2 underline-offset-4" onClick={onFreeLesson}>
+        Leer esta lección gratis
+      </button>
     </div>
   );
 }
@@ -472,32 +505,16 @@ function Home({
 
   return (
     <>
-      <section className="grid items-center gap-6 py-8 md:grid-cols-2">
+      <section className="grid items-center gap-8 py-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:py-16">
         <div>
-          <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-[var(--gold)]">
-            Curso en línea · En español · Desde cero
-          </p>
-          <h1 className="font-display text-4xl font-bold leading-tight md:text-5xl">
-            Domina Claude, ChatGPT, Grok y todas las IA
+          <h1 className="font-display text-4xl font-bold leading-[1.08] text-balance md:text-6xl">
+            Aprende a usar la IA en tu trabajo y tu negocio
           </h1>
-          <p className="mt-4 text-lg text-[var(--dim)]">
-            Aprende a usar la inteligencia artificial para trabajar más rápido, vender más y crear contenido
-            profesional. Sin tecnicismos: lecciones paso a paso, prompts listos para copiar y proyectos reales.
+          <p className="mt-5 max-w-prose text-lg text-[var(--dim)]">
+            Curso en línea, en español y desde cero. Aprendes Claude, ChatGPT, Grok y Gemini con lecciones paso a paso
+            y prompts listos para copiar.
           </p>
-          <ul className="mt-5 space-y-2">
-            {[
-              "32 lecciones en 8 módulos, a tu ritmo",
-              "Biblioteca de prompts para oficina, ventas y redes",
-              "Proyectos prácticos y diploma al terminar",
-              "3 lecciones gratis para que pruebes antes de pagar",
-            ].map((t) => (
-              <li key={t} className="flex gap-2">
-                <span aria-hidden className="font-bold text-[var(--gold)]">✓</span>
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <button type="button" className={btnGold} onClick={() => onEnroll("unico")}>
               Inscribirme desde {money(cheapest)}
             </button>
@@ -505,97 +522,118 @@ function Home({
               Probar lección gratis
             </button>
           </div>
-          <p className="mt-3 text-sm text-[var(--dim)]">
-            Pago con tarjeta o transferencia. Acceso con código personal al confirmar tu pago.
-          </p>
+          <p className="mt-4 text-[var(--dim)]">32 lecciones en 8 módulos, con proyectos prácticos y diploma. Las 3 primeras son gratis.</p>
         </div>
-        <img
-          src={heroImg}
-          alt="Ilustración de un alumno trabajando con inteligencia artificial en su computadora"
-          className="w-full rounded-3xl border border-[var(--border)] object-cover"
-        />
+        <PromptDemo onFreeLesson={() => onFreeLesson("m1l2")} />
       </section>
 
-      <section aria-label="Todos los productos" className="py-8">
-        <h2 className="font-display text-3xl font-bold">Todo lo que puedes comprar</h2>
-        <p className="mt-2 max-w-3xl text-[var(--dim)]">
-          Los {products.length} productos en un solo lugar: el curso completo, el pack de prompts, mentoría, clase en
-          vivo y el paquete para negocios. Compra cada uno directo desde aquí, con tarjeta o por transferencia: al
-          tocar «Pagar por transferencia» ves aquí mismo la CLABE, el monto exacto y el concepto «{data.concepto}».
-          Al confirmarse tu pago te enviamos tu acceso; mándanos tu comprobante por WhatsApp.
-        </p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {products.map((p) => (
-            <article key={p.id} className="flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              {p.badge && <p className="mb-2 w-fit rounded-full bg-[var(--gold)] px-3 py-1 text-xs font-bold text-[#0b2340]">{p.badge}</p>}
-              <h3 className="font-semibold">{p.name}</h3>
-              <p className="mt-2">
-                {p.compareAt ? <span className="mr-2 text-lg text-[var(--dim)] line-through">{money(p.compareAt)}</span> : null}<span className="font-display text-3xl font-bold">{money(p.price)}</span>{" "}
-                <span className="text-sm text-[var(--dim)]">{p.period}</span>
-              </p>
-              <p className="mt-2 text-sm text-[var(--dim)]">{p.desc}</p>
-              <p className="mt-3 text-sm font-semibold">Qué incluye</p>
-              <ul className="mt-1 flex-1 space-y-1 text-sm">
-                {p.features.map((f) => (
-                  <li key={f} className="flex gap-2">
-                    <span aria-hidden className="font-bold text-[var(--gold)]">✓</span>
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <ProductBuyButtons data={data} product={p} onEnroll={onEnroll} />
-            </article>
-          ))}
+      <section className="border-t border-[var(--border)] py-12 lg:grid lg:grid-cols-[1fr_2fr] lg:gap-14 lg:py-16">
+        <div>
+          <h2 className="font-display text-3xl font-bold text-balance">Lo que vas a aprender</h2>
+          <p className="mt-3 max-w-prose text-[var(--dim)]">Empiezas por lo básico y terminas con un proyecto tuyo. Avanzas a tu ritmo.</p>
+          <button type="button" className={`${btnGhost} mt-5`} onClick={onTemario}>
+            Ver las {ALL_LESSONS.length} lecciones
+          </button>
         </div>
-        <p className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm">
+        <ol className="mt-8 lg:mt-0">
+          {MODULES.map((m, i) => (
+            <li key={m.id} className="grid grid-cols-[2.5rem_1fr] gap-2 border-b border-[var(--border)] py-4 first:pt-0 last:border-0">
+              <span aria-hidden className="font-display text-2xl font-bold leading-7 text-[var(--gold-text)]">{i + 1}</span>
+              <div>
+                <h3 className="text-lg font-semibold">{m.title}</h3>
+                <p className="mt-0.5 text-[var(--dim)]">{m.desc}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-label="Herramientas que aprenderás" className="border-t border-[var(--border)] py-12 lg:py-16">
+        <h2 className="font-display text-3xl font-bold text-balance">Qué herramienta usar para cada cosa</h2>
+        <dl className="mt-6 grid gap-x-14 md:grid-cols-2">
+          {COMPARATOR.map((c) => (
+            <div key={c.tool} className="grid grid-cols-[6.5rem_1fr] gap-3 border-b border-[var(--border)] py-4">
+              <dt className="text-lg font-semibold">{c.tool}</dt>
+              <dd>
+                {c.best}
+                <span className="mt-0.5 block text-[var(--dim)]">{c.use}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section aria-label="Precios" className="border-t border-[var(--border)] py-12 lg:py-16">
+        <h2 className="font-display text-3xl font-bold text-balance">Elige cómo quieres empezar</h2>
+        <p className="mt-3 max-w-prose text-[var(--dim)]">Pagas con tarjeta o transferencia. Primero dejas tu nombre y correo para activar tu acceso.</p>
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          {products.filter((p) => COURSE_IDS.includes(p.id)).map((p) => {
+            const main = p.id === "unico";
+            return (
+              <article
+                key={p.id}
+                className={`flex flex-col rounded-2xl p-6 sm:p-8 ${main ? "bg-[var(--panel)] text-white" : "border border-[var(--border)] bg-[var(--surface)]"}`}
+              >
+                <h3 className="text-lg font-semibold">{p.name}</h3>
+                <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-display text-4xl font-bold">{money(p.price)}</span>
+                  <span className={main ? "text-white/85" : "text-[var(--dim)]"}>{p.period}</span>
+                </p>
+                {p.badge && <p className={`mt-1 font-semibold ${main ? "text-[#e3bf6a]" : "text-[var(--gold-text)]"}`}>{p.badge}</p>}
+                <ul className="mt-5 flex-1 space-y-2">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex gap-2.5">
+                      <span aria-hidden className={`font-bold ${main ? "text-[#e3bf6a]" : "text-[var(--gold-text)]"}`}>✓</span>
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className={`${main ? btnGold : btnPrimary} mt-6 w-full`} aria-label={`Comprar ${p.name} por ${money(p.price)}`} onClick={() => onEnroll(p.id)}>
+                  Comprar
+                </button>
+              </article>
+            );
+          })}
+        </div>
+        <h3 className="mt-10 font-display text-2xl font-bold">También puedes comprar por separado</h3>
+        <ul className="mt-3">
+          {products.filter((p) => !COURSE_IDS.includes(p.id)).map((p) => (
+            <li key={p.id} className="grid gap-3 border-b border-[var(--border)] py-5 last:border-0 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-6">
+              <div>
+                <h4 className="text-lg font-semibold">{p.name}</h4>
+                <p className="mt-0.5 max-w-prose text-[var(--dim)]">{p.desc}</p>
+              </div>
+              <p className="sm:text-right">
+                <span className="font-display text-2xl font-bold">{money(p.price)}</span>{" "}
+                <span className="text-[var(--dim)] sm:block">{p.period}</span>
+              </p>
+              <button type="button" className={btnGhost} aria-label={`Comprar ${p.name} por ${money(p.price)}`} onClick={() => onEnroll(p.id)}>
+                Comprar
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 max-w-prose">
           <strong>Garantía y trato directo:</strong> {data.guarantee}
         </p>
       </section>
 
-      <section aria-label="Herramientas que aprenderás" className="py-4">
-        <h2 className="font-display text-2xl font-bold">Todas las herramientas, un solo curso</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {COMPARATOR.map((c) => (
-            <article key={c.tool} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-              <h3 className="font-display text-lg font-bold">{c.tool}</h3>
-              <p className="mt-1 text-sm">{c.best}</p>
-              <p className="mt-1 text-sm text-[var(--dim)]">{c.use}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="py-8">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="font-display text-2xl font-bold">Temario del curso</h2>
-          <button type="button" className={btnGhost} onClick={onTemario}>
-            Ver temario completo
-          </button>
-        </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {MODULES.map((m, i) => (
-            <article key={m.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gold)]">
-                Módulo {i + 1} · {m.tool}
-              </p>
-              <h3 className="mt-1 font-semibold">{m.title}</h3>
-              <p className="mt-1 text-sm text-[var(--dim)]">{m.desc}</p>
-              <p className="mt-2 text-sm text-[var(--dim)]">{m.lessons.length} lecciones</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="grid gap-6 rounded-3xl bg-[var(--accent)] p-6 text-[var(--on-accent)] md:grid-cols-2">
+      <section className="grid gap-6 rounded-2xl bg-[var(--panel)] p-6 text-white sm:p-10 md:grid-cols-2 md:gap-12">
         <div>
           <h2 className="font-display text-2xl font-bold">Clase gratuita de introducción</h2>
           <p className="mt-2 opacity-90">
             Deja tus datos y te avisamos la fecha de la próxima clase gratuita: qué IA te conviene, la fórmula del
             prompt perfecto y ejemplos en vivo para tu trabajo o negocio.
           </p>
-          <p className="mt-2 text-sm opacity-80">Sin compromiso. Si te gusta, te inscribes; si no, te llevas lo aprendido.</p>
+          <p className="mt-2 opacity-90">Sin compromiso. Si te gusta, te inscribes; si no, te llevas lo aprendido.</p>
+          <img
+            src={heroImg}
+            alt="Ilustración de un alumno trabajando con inteligencia artificial en su computadora"
+            loading="lazy"
+            className="mt-5 hidden w-full max-w-sm rounded-xl md:block"
+          />
         </div>
-        <form onSubmit={submitFree} className="space-y-3 rounded-2xl bg-[var(--surface)] p-4 text-[var(--text)]">
+        <form onSubmit={submitFree} className="h-fit space-y-4 rounded-xl bg-[var(--surface)] p-5 text-[var(--text)]">
           <div>
             <label htmlFor="free-name" className="mb-1 block text-sm font-medium">Tu nombre</label>
             <input id="free-name" className={inputCls} value={freeName} onChange={(e) => setFreeName(e.target.value)} placeholder="Nombre y apellido" />
@@ -604,16 +642,16 @@ function Home({
             <label htmlFor="free-contact" className="mb-1 block text-sm font-medium">WhatsApp o correo</label>
             <input id="free-contact" className={inputCls} value={freeContact} onChange={(e) => setFreeContact(e.target.value)} placeholder="998 000 0000 o tu@correo.com" />
           </div>
-          {freeError && <p role="alert" className="text-sm font-medium text-red-700">{freeError}</p>}
+          {freeError && <p role="alert" className="text-sm font-medium text-[var(--error)]">{freeError}</p>}
           <button type="submit" className={`${btnGold} w-full`} disabled={freeClass.isPending}>
             {freeClass.isPending ? "Registrando…" : "Quiero mi clase gratis"}
           </button>
         </form>
       </section>
 
-      <section className="pb-4">
-        <h2 className="font-display text-2xl font-bold">Preguntas frecuentes</h2>
-        <div className="mt-4 space-y-3">
+      <section className="py-12 lg:py-16">
+        <h2 className="font-display text-3xl font-bold">Preguntas frecuentes</h2>
+        <div className="mt-4 max-w-3xl">
           {[
             ["¿Necesito saber de computación?", "No. El curso empieza desde cero y cada lección trae el prompt listo para copiar y pegar. Solo necesitas un teléfono o computadora con internet."],
             ["¿Tengo que pagar las suscripciones de Claude, ChatGPT o Grok?", "No es obligatorio. Aprendes con las versiones gratuitas y el curso te dice cuándo vale la pena pagar una. Los precios de cada herramienta los define su empresa y pueden cambiar."],
@@ -621,13 +659,13 @@ function Home({
             ["¿El diploma tiene validez oficial?", "Es un diploma de finalización de este curso, que acredita que completaste el temario y el proyecto final. No es un título oficial de la SEP ni de las empresas de IA."],
             ["¿Este curso es de Anthropic, OpenAI o xAI?", "No. Es un curso independiente que enseña a usar esas herramientas. Claude, ChatGPT, Grok, Gemini, Copilot y Perplexity pertenecen a sus respectivas empresas."],
           ].map(([q, a]) => (
-            <details key={q} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-              <summary className="cursor-pointer font-semibold">{q}</summary>
-              <p className="mt-2 text-sm text-[var(--dim)]">{a}</p>
+            <details key={q} className="border-b border-[var(--border)] py-2">
+              <summary className="cursor-pointer py-2.5 text-lg font-semibold">{q}</summary>
+              <p className="max-w-prose pb-3 text-[var(--dim)]">{a}</p>
             </details>
           ))}
         </div>
-        <p className="mt-6 text-center text-sm text-[var(--dim)]">
+        <p className="mt-6 text-[var(--dim)]">
           ¿Dudas antes de inscribirte?{" "}
           <a className="font-semibold text-[var(--blue)] underline" href={waLink(data.whatsapp, "Hola, tengo una duda del Curso de Inteligencia Artificial.")} target="_blank" rel="noreferrer">
             Escríbenos por WhatsApp
@@ -659,7 +697,7 @@ function Temario({
       <div className="mt-6 space-y-6">
         {MODULES.map((m, i) => (
           <div key={m.id}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gold)]">
+            <p className="text-sm font-semibold text-[var(--gold-text)]">
               Módulo {i + 1} · {m.tool}
             </p>
             <h2 className="font-display text-xl font-bold">{m.title}</h2>
@@ -677,7 +715,7 @@ function Temario({
                       aria-label={`${l.title}${locked ? " (con inscripción)" : ""}`}
                     >
                       <span aria-hidden className="w-6 shrink-0 text-center">
-                        {done ? "✓" : locked ? "🔒" : "▶"}
+                        {done ? "✓" : <Icon name={locked ? "lock" : "play"} />}
                       </span>
                       <span className="flex-1">
                         <span className="block font-medium">{l.title}</span>
@@ -695,7 +733,7 @@ function Temario({
         ))}
       </div>
       {!hasAccess && (
-        <div className="mt-8 rounded-3xl bg-[var(--accent)] p-6 text-center text-[var(--on-accent)]">
+        <div className="mt-8 rounded-2xl bg-[var(--panel)] p-6 text-center text-white">
           <h2 className="font-display text-2xl font-bold">Desbloquea todo el curso</h2>
           <p className="mx-auto mt-2 max-w-xl opacity-90">
             Con tu inscripción se abren las {ALL_LESSONS.length} lecciones, la biblioteca completa de prompts y tu diploma.
@@ -756,7 +794,7 @@ function LessonReader({
       </p>
       {locked ? (
         <div className="mt-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 text-center">
-          <p className="text-4xl" aria-hidden>🔒</p>
+          <p className="flex justify-center text-[var(--gold-text)]" aria-hidden><Icon name="lock" size={36} /></p>
           <h2 className="font-display mt-3 text-xl font-bold">Esta lección es para alumnos inscritos</h2>
           <p className="mx-auto mt-2 max-w-md text-[var(--dim)]">
             Inscríbete y desbloquea las {ALL_LESSONS.length} lecciones, la biblioteca de prompts y tu diploma. Si ya
@@ -804,7 +842,7 @@ function LessonReader({
             <p className="mt-2">{lesson.practice}</p>
           </div>
           {!hasAccess && (
-            <div className="mt-6 rounded-3xl bg-[var(--accent)] p-6 text-center text-[var(--on-accent)]">
+            <div className="mt-6 rounded-2xl bg-[var(--panel)] p-6 text-center text-white">
               <h2 className="font-display text-xl font-bold">¿Te gustó? Esto es solo el comienzo</h2>
               <p className="mt-2 opacity-90">El curso completo te lleva de cero a usar todas las IA en tu trabajo y tu negocio.</p>
               <button type="button" className={`${btnGold} mt-4`} onClick={onEnroll}>
@@ -993,8 +1031,8 @@ function Herramientas({
           const locked = !p.free && !hasAccess;
           return (
             <article key={p.title} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gold)]">
-                {p.cat} {p.free ? "· Gratis" : locked ? "· 🔒 Alumnos" : ""}
+              <p className="text-sm font-semibold text-[var(--gold-text)]">
+                {p.cat} {p.free ? "· Gratis" : locked ? "· Solo alumnos" : ""}
               </p>
               <h3 className="mt-1 font-semibold">{p.title}</h3>
               {locked ? (
@@ -1176,10 +1214,8 @@ function Precios({
     <section className="py-6">
       <h1 className="font-display text-3xl font-bold">Precios e inscripción</h1>
       <p className="mt-2 text-[var(--dim)]">
-        Aquí están los {products.length} productos: curso completo, pack de prompts, mentoría, clase en vivo y
-        paquete para negocios. Elige uno, deja tu nombre y correo, y paga con tarjeta o por transferencia: la CLABE,
-        el monto exacto y el concepto «{data.concepto}» se ven aquí mismo. Al detectarse tu pago, tu código de
-        acceso aparece en pantalla y también te llega por correo.
+        Elige un producto, deja tu nombre y correo, y paga con tarjeta o transferencia. Cuando se confirme tu pago, tu
+        código de acceso aparece en pantalla.
       </p>
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-3">
@@ -1188,7 +1224,7 @@ function Precios({
               key={p.id}
               className={`rounded-2xl border bg-[var(--surface)] p-5 ${selected.id === p.id ? "border-[var(--gold)] ring-2 ring-[var(--gold)]/40" : "border-[var(--border)]"}`}
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                   {p.badge && <p className="mb-1 w-fit rounded-full bg-[var(--gold)] px-3 py-1 text-xs font-bold text-[#0b2340]">{p.badge}</p>}
                   <h2 className="font-semibold">{p.name}</h2>
@@ -1196,18 +1232,23 @@ function Precios({
                   <ul className="mt-2 space-y-1 text-sm">
                     {p.features.map((f) => (
                       <li key={f} className="flex gap-2">
-                        <span aria-hidden className="font-bold text-[var(--gold)]">✓</span>
+                        <span aria-hidden className="font-bold text-[var(--gold-text)]">✓</span>
                         <span>{f}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="text-right">
+                <div className="sm:text-right">
                   <p className="font-display text-2xl font-bold">{money(p.price)}</p>
                   <p className="text-sm text-[var(--dim)]">{p.period}</p>
                   <button
                     type="button"
-                    onClick={() => onSelect(p.id)}
+                    onClick={() => {
+                      onSelect(p.id);
+                      const input = document.getElementById("enroll-name");
+                      input?.scrollIntoView({ block: "center" });
+                      input?.focus({ preventScroll: true });
+                    }}
                     aria-pressed={selected.id === p.id}
                     aria-label={`Elegir ${p.name}`}
                     className={`${selected.id === p.id ? btnGold : btnGhost} mt-3`}
@@ -1216,17 +1257,6 @@ function Precios({
                   </button>
                 </div>
               </div>
-              <ProductBuyButtons
-                data={data}
-                product={p}
-                onEnroll={(id) => {
-                  onSelect(id);
-                  const input = document.getElementById("enroll-name");
-                  input?.scrollIntoView({ block: "center" });
-                  input?.focus({ preventScroll: true });
-                }}
-                showInscription={false}
-              />
             </article>
           ))}
           <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm">
@@ -1234,7 +1264,7 @@ function Precios({
           </p>
         </div>
 
-        <form onSubmit={submit} className="h-fit rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 lg:sticky lg:top-24">
+        <form onSubmit={submit} className="order-first h-fit rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 lg:sticky lg:top-24 lg:order-none">
           <h2 className="font-display text-xl font-bold">Inscribirme</h2>
           <p className="mt-1 text-sm text-[var(--dim)]">
             {selected.name} · <strong className="text-[var(--text)]">{money(selected.price)}</strong> {selected.period}
@@ -1263,9 +1293,11 @@ function Precios({
                 </button>
               </div>
             </div>
-            {payMethod === "transferencia" && data.saleActive && <TransferDetails data={data} product={selected} />}
+            {payMethod === "transferencia" && (
+              <p className="text-sm text-[var(--dim)]">Al continuar verás la CLABE, el monto exacto y el concepto.</p>
+            )}
           </div>
-          {error && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+          {error && <p role="alert" className="mt-3 text-sm font-medium text-[var(--error)]">{error}</p>}
           <button type="submit" className={`${btnGold} mt-5 w-full`} disabled={enroll.isPending}>
             {enroll.isPending ? "Registrando…" : "Continuar al pago"}
           </button>
@@ -1438,7 +1470,7 @@ function MiCurso({
               />
             </>
           )}
-          {loginError && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{loginError}</p>}
+          {loginError && <p role="alert" className="mt-3 text-sm font-medium text-[var(--error)]">{loginError}</p>}
           <button type="submit" className={`${btnGold} mt-4 w-full`} disabled={requestCode.isPending || verifyEmail.isPending}>
             {codeSent ? "Entrar a mi curso" : "Enviarme mi código"}
           </button>
@@ -1473,7 +1505,7 @@ function MiCurso({
             {verifying ? "Verificando…" : "Entrar a mi curso"}
           </button>
         </form>
-        <div className="mt-6 rounded-3xl bg-[var(--accent)] p-6 text-center text-[var(--on-accent)]">
+        <div className="mt-6 rounded-2xl bg-[var(--panel)] p-6 text-center text-white">
           <h2 className="font-display text-xl font-bold">¿Todavía no te inscribes?</h2>
           <p className="mt-2 opacity-90">Empieza hoy y domina Claude, ChatGPT, Grok y todas las IA.</p>
           <button type="button" className={`${btnGold} mt-4`} onClick={onEnroll}>
@@ -1508,7 +1540,7 @@ function MiCurso({
         </button>
       </div>
       {account && !account.hasAccess && (
-        <div className="mt-5 rounded-3xl bg-[var(--accent)] p-6 text-center text-[var(--on-accent)]">
+        <div className="mt-5 rounded-2xl bg-[var(--panel)] p-6 text-center text-white">
           <h2 className="font-display text-xl font-bold">Tu cuenta aún no tiene pago activo</h2>
           <p className="mt-2 opacity-90">
             Puedes ver las lecciones gratis. Inscríbete para desbloquear las {total} lecciones, la biblioteca
@@ -1712,7 +1744,7 @@ function Panel({ data, setNotice }: { data: PublicData; setNotice: (s: string) =
             placeholder="••••"
             autoComplete="off"
           />
-          {error && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+          {error && <p role="alert" className="mt-3 text-sm font-medium text-[var(--error)]">{error}</p>}
           <button type="submit" className={`${btnPrimary} mt-4 w-full`} disabled={loadAdmin.isPending || createPin.isPending}>
             {data.pinSet ? "Entrar al panel" : "Crear PIN y entrar"}
           </button>
@@ -1751,7 +1783,7 @@ function Panel({ data, setNotice }: { data: PublicData; setNotice: (s: string) =
           ))}
         </div>
       )}
-      {error && <p role="alert" className="mt-4 text-sm font-medium text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-4 text-sm font-medium text-[var(--error)]">{error}</p>}
 
       <h2 className="font-display mt-8 text-2xl font-bold">Inscritos e interesados</h2>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar registros">

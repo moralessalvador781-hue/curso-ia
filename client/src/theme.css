@@ -1,10 +1,12 @@
 @import "tailwindcss";
+@import "@fontsource-variable/figtree/wght.css";
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
 
 @theme {
   --text-xs: 12px;
   --text-xs--line-height: 16px;
-  --text-sm: 14px;
-  --text-sm--line-height: 20px;
+  --text-sm: 15px;
+  --text-sm--line-height: 22px;
   --text-base: 16px;
   --text-base--line-height: 24px;
   --text-lg: 18px;
@@ -19,18 +21,24 @@
   --text-4xl--line-height: 42px;
   --text-5xl: 46px;
   --text-5xl--line-height: 50px;
+  --text-6xl: 58px;
+  --text-6xl--line-height: 62px;
 }
 
 :root {
   color-scheme: light;
-  --bg: #eef2f7;
+  --bg: #fafbfd;
   --surface: #ffffff;
   --text: #16283f;
   --dim: #5b6b7f;
-  --border: #d7e0ec;
+  --border: #dbe2ec;
+  --field: #8493a6;
   --accent: #0b2340;
   --on-accent: #ffffff;
-  --gold: #c19a3d;
+  --gold: #d9ae4a;
+  --gold-text: #84620f;
+  --panel: #0b2340;
+  --error: #b42318;
   --blue: #1d6fd1;
   --radius: 14px;
   --space-surface: var(--surface);
@@ -48,9 +56,13 @@
     --text: #eef3fa;
     --dim: #a9bccd;
     --border: #24405f;
+    --field: #64809f;
     --accent: #c19a3d;
     --on-accent: #0b2340;
     --gold: #d9b45c;
+    --gold-text: #e3bf6a;
+    --panel: #12325a;
+    --error: #ffa79e;
     --blue: #6db3f2;
   }
 }
@@ -59,10 +71,16 @@
   button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
     min-height: 2.5rem;
   }
-  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { font-family: "Figtree Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 }
 
-.font-display { font-family: Georgia, "Times New Roman", serif; }
+.font-display { font-family: "Bricolage Grotesque Variable", "Figtree Variable", sans-serif; letter-spacing: -0.015em; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
 
 /* Áreas seguras del teléfono (antes las daba el SDK del espacio). */
 .pt-safe { padding-top: env(safe-area-inset-top); }
