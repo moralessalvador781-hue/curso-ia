@@ -8,7 +8,7 @@
 # Render inyecta PORT: el servidor escucha en process.env.PORT.
 # Los secretos (sync: false) se ponen en el dashboard de Render
 # (Environment), NUNCA aquí ni en el repo. Se copian del servicio
-# ejercicio-y-nutricion, salvo DATABASE_URL (base Neon nueva).
+# ejercicio-y-nutricion, salvo DATABASE_URL (sale de curso-ia-db).
 services:
   - type: web
     name: curso-ia
@@ -28,9 +28,9 @@ services:
         value: https://curso-ia-vfxo.onrender.com
       # --- Secretos (poner en el dashboard; aquí solo el nombre) ---
       - key: DATABASE_URL
-        sync: false
-      - key: DATABASE_URL_UNPOOLED
-        sync: false
+        fromDatabase:
+          name: curso-ia-db
+          property: connectionString
       # Stripe (misma cuenta que Ejercicio y Nutrición).
       - key: STRIPE_SECRET_KEY
         sync: false
@@ -62,3 +62,11 @@ services:
         sync: false
       - key: CRON_SECRET
         sync: false
+
+# Base gratuita: Render la vence 30 días después de crearla y la borra con
+# todo 14 días más tarde, salvo que se pase a un plan de pago.
+databases:
+  - name: curso-ia-db
+    plan: free
+    region: oregon
+    ipAllowList: [] # solo se entra desde los servicios propios en Render
